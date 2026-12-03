@@ -23,6 +23,7 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'idempotency_key' => ['nullable', 'string', 'max:100'],
             'first_name' => ['required', 'string', 'max:80'], 'last_name' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:30'], 'email' => ['nullable', 'email'],
             'delivery_mode' => ['required', Rule::in(['delivery', 'pickup'])], 'address' => ['required_if:delivery_mode,delivery', 'nullable', 'string'],
@@ -31,6 +32,11 @@ class OrderController extends Controller
             'items' => ['required', 'array', 'min:1'], 'items.*.product_id' => ['required'], 'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.size' => ['nullable', 'string', 'max:30'], 'items.*.color' => ['nullable', 'string', 'max:50'],
         ]);
+
+        if (! empty($data['idempotency_key'])) {
+            $existing = Order::where('idempotency_key', $data['idempotency_key'])->with('items', 'payments')->first();
+            if ($existing) return response()->json(['message' => 'Cette commande a déjà été enregistrée.', 'duplicate' => true, 'order' => $existing], 200);
+        }
 
         if ($data['payment_method'] === 'cod' && CustomerPaymentRule::where('phone_key', $this->phoneKey($data['phone']))->where('requires_deposit', true)->exists()) {
             abort(422, 'Ce numéro doit régler un acompte de 50 % avant la livraison. Choisissez Wave ou Orange Money.');

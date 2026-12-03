@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
-    protected $fillable = ['reference', 'first_name', 'last_name', 'phone', 'email', 'delivery_mode', 'address', 'city', 'payment_method', 'subtotal', 'shipping_fee', 'total', 'deposit_amount', 'payment_status', 'order_status', 'stock_restored_at', 'notes'];
+    protected $fillable = ['reference', 'idempotency_key', 'first_name', 'last_name', 'phone', 'email', 'delivery_mode', 'address', 'city', 'payment_method', 'subtotal', 'shipping_fee', 'total', 'deposit_amount', 'payment_status', 'order_status', 'stock_restored_at', 'notes'];
 
     protected function casts(): array
     {

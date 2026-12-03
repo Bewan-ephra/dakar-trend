@@ -39,5 +39,6 @@ Depuis **Admin → Commandes**, l’action **Acompte obligatoire** enregistre le
 ## Sécurité du lancement pilote
 
 Le suivi d’une commande exige maintenant la référence et le numéro de téléphone du client (`GET /api/orders/{reference}?phone=...`). Les requêtes de connexion, de commande, de vérification de règle et de suivi sont limitées pour réduire les abus. Lorsqu’une commande est annulée depuis l’administration, le stock de ses lignes est restauré une seule fois ; une commande annulée ne peut pas être réactivée.
+Chaque commande porte également une clé d’idempotence : un double-clic ou une répétition automatique de la requête réseau ne crée pas une deuxième commande et ne décrémente pas le stock une deuxième fois.
 
 Avant la mise en ligne, configurez `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, des cookies sécurisés, un domaine frontend autorisé, une base MySQL de production et des sauvegardes. Les paiements Wave/Orange et les notifications WhatsApp restent manuels tant que leurs comptes/API marchands ne sont pas branchés.
