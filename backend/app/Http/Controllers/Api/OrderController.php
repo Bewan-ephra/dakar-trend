@@ -37,6 +37,20 @@ class OrderController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function dashboard()
+    {
+        $orders = Order::where('order_status', '!=', 'cancelled');
+        $customers = $orders->clone()->get('phone')->map(fn ($order) => $this->phoneKey($order->phone))->unique()->count();
+        return response()->json([
+            'products_active' => Product::where('is_active', true)->count(),
+            'orders_pending' => Order::where('order_status', 'pending_confirmation')->count(),
+            'revenue' => (int) $orders->clone()->sum('total'),
+            'customers' => $customers,
+            'recent_orders' => Order::latest()->take(4)->get(['first_name', 'last_name', 'reference', 'total', 'order_status']),
+            'top_products' => Product::withSum('orderItems', 'quantity')->with('category')->orderByDesc('order_items_sum_quantity')->take(4)->get(),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
