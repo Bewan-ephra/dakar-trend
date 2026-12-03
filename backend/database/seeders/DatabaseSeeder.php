@@ -28,6 +28,9 @@ class DatabaseSeeder extends Seeder
                 'gallery' => $item['gallery'], 'stock' => $item['stock'], 'is_flash' => $item['isFlash'], 'is_active' => true,
             ]);
         }
-        User::updateOrCreate(['email' => 'admin@dakartend.sn'], ['name' => 'Dakar Trend Admin', 'password' => 'ChangeMe_2026!', 'is_admin' => true]);
+        $adminEmail = env('ADMIN_EMAIL', 'admin@dakartend.sn');
+        $adminPassword = env('ADMIN_PASSWORD');
+        if (app()->environment('production') && ! $adminPassword) throw new \RuntimeException('ADMIN_PASSWORD doit être défini avant le seeding en production.');
+        User::updateOrCreate(['email' => $adminEmail], ['name' => 'Dakar Trend Admin', ...($adminPassword ? ['password' => $adminPassword] : []), 'is_admin' => true]);
     }
 }

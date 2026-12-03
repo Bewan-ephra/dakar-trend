@@ -12,9 +12,9 @@ Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
 Route::get('/media/{path}', [ProductController::class, 'image'])->where('path', '.*');
-Route::post('/orders', [OrderController::class, 'store']);
-Route::get('/payment-rule-check', [CustomerPaymentRuleController::class, 'check']);
-Route::post('/auth/login', [AuthController::class, 'localLogin'])->middleware('web')->name('api.auth.login');
+Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:15,1');
+Route::get('/payment-rule-check', [CustomerPaymentRuleController::class, 'check'])->middleware('throttle:30,1');
+Route::post('/auth/login', [AuthController::class, 'localLogin'])->middleware(['web', 'throttle:8,1'])->name('api.auth.login');
 Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('web')->name('api.auth.logout');
 Route::middleware(['web', EnsureAdmin::class])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
@@ -30,4 +30,4 @@ Route::middleware(['web', EnsureAdmin::class])->group(function () {
     Route::patch('/admin/payment-rules/{paymentRule}', [CustomerPaymentRuleController::class, 'update']);
     Route::delete('/admin/payment-rules/{paymentRule}', [CustomerPaymentRuleController::class, 'destroy']);
 });
-Route::get('/orders/{reference}', [OrderController::class, 'show']);
+Route::get('/orders/{reference}', [OrderController::class, 'show'])->middleware('throttle:10,1');

@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerPaymentRule;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
-use App\Models\CustomerPaymentRule;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -32,8 +32,7 @@ class OrderController extends Controller
             'items.*.size' => ['nullable', 'string', 'max:30'], 'items.*.color' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $phoneKey = preg_replace('/\D+/', '', $data['phone']);
-        if ($data['payment_method'] === 'cod' && CustomerPaymentRule::where('phone_key', $phoneKey)->where('requires_deposit', true)->exists()) {
+        if ($data['payment_method'] === 'cod' && CustomerPaymentRule::where('phone_key', $this->phoneKey($data['phone']))->where('requires_deposit', true)->exists()) {
             abort(422, 'Ce numéro doit régler un acompte de 50 % avant la livraison. Choisissez Wave ou Orange Money.');
         }
         $order = DB::transaction(function () use ($data) {
@@ -56,9 +55,12 @@ class OrderController extends Controller
         return response()->json(['message' => $data['payment_method'] === 'cod' ? 'Commande enregistrée. Paiement à la livraison.' : 'Commande enregistrée. Le lien de paiement de l’acompte sera envoyé par WhatsApp.', 'order' => $order], 201);
     }
 
-    public function show(string $reference)
+    public function show(Request $request, string $reference)
     {
-        return response()->json(Order::where('reference', $reference)->with('items', 'payments')->firstOrFail());
+        $order = Order::where('reference', $reference)->firstOrFail();
+        $phone = $this->phoneKey((string) $request->query('phone'));
+        abort_if($phone === '' || $phone !== $this->phoneKey($order->phone), 404);
+        return response()->json($order->load('items'));
     }
 
     public function update(Request $request, Order $order)
@@ -69,7 +71,17 @@ class OrderController extends Controller
             'payment_reference' => ['nullable', 'string', 'max:120'],
             'payment_link' => ['nullable', 'url', 'max:2000'],
         ]);
-        $order->update(collect($data)->only(['order_status', 'payment_status'])->all());
+        $previousStatus = $order->order_status;
+        if ($previousStatus === 'cancelled' && ($data['order_status'] ?? null) && $data['order_status'] !== 'cancelled') abort(422, 'Une commande annulée ne peut pas être réactivée. Créez une nouvelle commande.');
+        DB::transaction(function () use ($order, $data, $previousStatus) {
+            $order->update(collect($data)->only(['order_status', 'payment_status'])->all());
+            if (($data['order_status'] ?? null) === 'cancelled' && $previousStatus !== 'cancelled' && ! $order->stock_restored_at) {
+                foreach ($order->items()->lockForUpdate()->get() as $item) {
+                    if ($item->product_id) Product::whereKey($item->product_id)->lockForUpdate()->increment('stock', $item->quantity);
+                }
+                $order->update(['stock_restored_at' => now()]);
+            }
+        });
         if (!empty($data['payment_reference']) || !empty($data['payment_link'])) {
             $payment = $order->payments()->latest()->first();
             $payment?->update([
@@ -80,5 +92,11 @@ class OrderController extends Controller
             ]);
         }
         return response()->json($order->fresh()->load('payments'));
+    }
+
+    private function phoneKey(string $phone): string
+    {
+        $key = preg_replace('/\D+/', '', $phone);
+        return strlen($key) === 9 ? '221'.$key : $key;
     }
 }
