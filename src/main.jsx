@@ -9,7 +9,7 @@ import {
   Trash2, Truck, UserCheck, UsersRound, Wrench, X, Zap
 } from 'lucide-react'
 import { categories, formatPrice, products } from './data/products'
-import { createOrder, deleteProduct, fetchCatalog, fetchCategories, fetchOrders, getCurrentUser, logoutAdmin, requireDepositForPhone, saveProduct, updateOrder, uploadProductImage } from './lib/api'
+import { createOrder, deleteProduct, fetchCatalog, fetchCategories, fetchCustomers, fetchOrders, getCurrentUser, logoutAdmin, requireDepositForPhone, saveProduct, updateOrder, uploadProductImage } from './lib/api'
 import { checkPaymentRule, deletePaymentRule, fetchPaymentRules, updatePaymentRule } from './lib/risk'
 import './styles.css'
 
@@ -439,8 +439,11 @@ function AdminOrders({ notify, setSection }) {
 
 function AdminClients({ notify }) {
   const [query, setQuery] = useState('')
-  const rows = [['Awa Ndiaye','awa.ndiaye@email.com','3','128 400 FCFA','Actif'],['Moussa Fall','moussa.fall@email.com','8','342 900 FCFA','VIP'],['Fatou Diop','fatou.diop@email.com','2','54 500 FCFA','Actif'],['Cheikh Ba','cheikh.ba@email.com','1','69 800 FCFA','Actif']].filter(row => row.join(' ').toLowerCase().includes(query.toLowerCase()))
-  return <div className="admin-content"><div className="admin-card table-card"><div className="admin-card-head"><div><span className="kicker">CRM</span><h2>{rows.length} clients affichés</h2></div><div className="admin-search"><Search size={16} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher un client..." /></div></div><div className="admin-table"><div className="table-row table-heading"><span>Client</span><span>Contact</span><span>Commandes</span><span>Dépensé</span><span>Statut</span><span /></div>{rows.map(row => <div className="table-row" key={row[1]}><span className="table-product"><span className="avatar mini">{row[0].split(' ').map(x => x[0]).join('')}</span><b>{row[0]}<small>Depuis 2026</small></b></span><span>{row[1]}</span><span>{row[2]}</span><span><b>{row[3]}</b></span><span><span className={`status-pill ${row[4] === 'VIP' ? 'purple' : 'green'}`}>{row[4]}</span></span><button className="more-button" onClick={() => notify(`Fiche client ${row[0]} · ${row[2]} commandes`)}><MoreHorizontal size={18} /></button></div>)}</div></div></div>
+  const [customers, setCustomers] = useState([])
+  const [loading, setLoading] = useState(true)
+  useEffect(() => { fetchCustomers().then(payload => setCustomers(payload.data || [])).catch(error => notify(error.message)).finally(() => setLoading(false)) }, [])
+  const rows = customers.filter(customer => `${customer.name} ${customer.email || ''} ${customer.phone}`.toLowerCase().includes(query.toLowerCase()))
+  return <div className="admin-content"><div className="admin-card table-card"><div className="admin-card-head"><div><span className="kicker">CRM</span><h2>{rows.length} clients affichés</h2></div><div className="admin-search"><Search size={16} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher un client..." /></div></div>{loading ? <div className="admin-empty">Chargement des clients…</div> : rows.length === 0 ? <div className="admin-empty">Aucun client issu d’une commande.</div> : <div className="admin-table"><div className="table-row table-heading"><span>Client</span><span>Contact</span><span>Commandes</span><span>Dépensé</span><span>Statut</span><span /></div>{rows.map(customer => { const initials = customer.name.split(' ').map(x => x[0]).join(''); const vip = customer.spent >= 250000; return <div className="table-row" key={customer.phone}><span className="table-product"><span className="avatar mini">{initials}</span><b>{customer.name}<small>Dernière commande {new Date(customer.last_order_at).toLocaleDateString('fr-FR')}</small></b></span><span>{customer.email || customer.phone}</span><span>{customer.orders_count}</span><span><b>{money(customer.spent)}</b></span><span><span className={`status-pill ${vip ? 'purple' : 'green'}`}>{vip ? 'VIP' : 'Actif'}</span></span><button className="more-button" onClick={() => notify(`${customer.name} · ${customer.phone}`)} aria-label={`Voir ${customer.name}`}><MoreHorizontal size={18} /></button></div> })}</div>}</div></div>
 }
 
 function AdminContent() {

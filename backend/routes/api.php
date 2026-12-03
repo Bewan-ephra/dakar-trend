@@ -24,6 +24,7 @@ Route::middleware(['web', EnsureAdmin::class])->group(function () {
     Route::delete('/admin/products/{product}', [ProductController::class, 'destroy']);
     Route::post('/admin/uploads/image', [ProductController::class, 'uploadImage']);
     Route::get('/admin/orders', [OrderController::class, 'index']);
+    Route::get('/admin/customers', [OrderController::class, 'customers']);
     Route::patch('/admin/orders/{order}', [OrderController::class, 'update']);
     Route::get('/admin/payment-rules', [CustomerPaymentRuleController::class, 'index']);
     Route::post('/admin/payment-rules', [CustomerPaymentRuleController::class, 'store']);

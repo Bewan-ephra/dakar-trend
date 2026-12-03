@@ -20,6 +20,23 @@ class OrderController extends Controller
         return response()->json($query->paginate(min((int) $request->input('per_page', 20), 50)));
     }
 
+    public function customers()
+    {
+        $customers = Order::query()->where('order_status', '!=', 'cancelled')->latest()->get(['first_name', 'last_name', 'phone', 'email', 'total', 'created_at']);
+        $rows = $customers->groupBy(fn ($order) => $this->phoneKey($order->phone))->map(function ($orders) {
+            $latest = $orders->first();
+            return [
+                'name' => trim($latest->first_name.' '.$latest->last_name),
+                'email' => $latest->email,
+                'phone' => $latest->phone,
+                'orders_count' => $orders->count(),
+                'spent' => (int) $orders->sum('total'),
+                'last_order_at' => $latest->created_at,
+            ];
+        })->values();
+        return response()->json(['data' => $rows]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
