@@ -21,7 +21,7 @@ const heroSlides = [
 ]
 const defaultSiteContent = { heroTitle: 'Le style qui arrive avant toi.', heroCopy: 'Nouveaux looks, prix doux. Jusqu’à -50% sur une sélection qui part vite.', flashTitle: 'Flash Week — jusqu’à -50%', flashCopy: 'Des pièces repérées, des quantités limitées et la livraison à Dakar dès 2 000 FCFA.' }
 const defaultHomeSections = ['Ventes flash', 'Nouveautés', 'Meilleures ventes', 'Bons plans à petit prix']
-const readStored = (key, fallback) => { try { const value = window.localStorage.getItem(key); return value ? { ...fallback, ...JSON.parse(value) } : fallback } catch { return fallback } }
+const readStored = (key, fallback) => { try { const value = window.localStorage.getItem(key); if (!value) return fallback; const parsed = JSON.parse(value); return Array.isArray(fallback) ? (Array.isArray(parsed) ? parsed : fallback) : { ...fallback, ...(parsed && typeof parsed === 'object' ? parsed : {}) } } catch { return fallback } }
 
 const money = (value) => formatPrice(value)
 
