@@ -20,6 +20,7 @@ const heroSlides = [
   { eyebrow: 'TERANGA EDIT', title: 'Ton quotidien,\nmais en mieux.', copy: 'Mode, bijoux et tech : tout ce qu’il faut pour upgrader ton panier.', cta: 'Explorer Dakar Trend', filter: 'Tout', image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=90&auto=format&fit=crop', tone: 'sand' },
 ]
 const defaultSiteContent = { heroTitle: 'Le style qui arrive avant toi.', heroCopy: 'Nouveaux looks, prix doux. Jusqu’à -50% sur une sélection qui part vite.', flashTitle: 'Flash Week — jusqu’à -50%', flashCopy: 'Des pièces repérées, des quantités limitées et la livraison à Dakar dès 2 000 FCFA.' }
+const defaultHomeSections = ['Ventes flash', 'Nouveautés', 'Meilleures ventes', 'Bons plans à petit prix']
 const readStored = (key, fallback) => { try { const value = window.localStorage.getItem(key); return value ? { ...fallback, ...JSON.parse(value) } : fallback } catch { return fallback } }
 
 const money = (value) => formatPrice(value)
