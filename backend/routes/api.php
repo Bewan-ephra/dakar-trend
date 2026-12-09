@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CustomerPaymentRuleController;
+use App\Http\Controllers\Api\SiteContentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Middleware\EnsureAdmin;
 
 Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/site-content', [SiteContentController::class, 'show']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
 Route::get('/media/{path}', [ProductController::class, 'image'])->where('path', '.*');
@@ -31,5 +33,7 @@ Route::middleware(['web', EnsureAdmin::class])->group(function () {
     Route::post('/admin/payment-rules', [CustomerPaymentRuleController::class, 'store']);
     Route::patch('/admin/payment-rules/{paymentRule}', [CustomerPaymentRuleController::class, 'update']);
     Route::delete('/admin/payment-rules/{paymentRule}', [CustomerPaymentRuleController::class, 'destroy']);
+    Route::get('/admin/site-content', [SiteContentController::class, 'show']);
+    Route::put('/admin/site-content', [SiteContentController::class, 'update']);
 });
 Route::get('/orders/{reference}', [OrderController::class, 'show'])->middleware('throttle:10,1');

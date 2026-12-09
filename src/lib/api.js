@@ -38,6 +38,32 @@ export async function fetchCategories() {
   return response.json()
 }
 
+export async function fetchSiteContent() {
+  const response = await fetch(`${API_URL}/site-content`)
+  if (!response.ok) throw new Error('Impossible de charger le contenu de l’accueil.')
+  return response.json()
+}
+
+export async function saveSiteContent(content, sections) {
+  const response = await fetch(`${API_URL}/admin/site-content`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      hero_title: content.heroTitle,
+      hero_copy: content.heroCopy,
+      hero_image: content.heroImage,
+      flash_title: content.flashTitle,
+      flash_copy: content.flashCopy,
+      flash_image: content.flashImage,
+      sections,
+    }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.message || Object.values(data.errors || {})[0]?.[0] || 'Impossible d’enregistrer le contenu.')
+  return data
+}
+
 export async function saveProduct(product, productId = null) {
   const response = await fetch(`${API_URL}/admin/products${productId ? `/${productId}` : ''}`, {
     method: productId ? 'PATCH' : 'POST',
