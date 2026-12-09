@@ -7,6 +7,7 @@ use App\Models\Product;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -42,8 +43,15 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request);
-        $data['slug'] = $this->uniqueSlug($data['name']);
-        $product = Product::create($data);
+        $product = DB::transaction(function () use ($data) {
+            $data['slug'] = $this->uniqueSlug($data['name']);
+            $data['sku'] = $data['sku'] ?? 'TEMP-'.Str::uuid();
+            $product = Product::create($data);
+            if (Str::startsWith($product->sku, 'TEMP-')) {
+                $product->update(['sku' => $this->generatedSku($product)]);
+            }
+            return $product;
+        });
         return response()->json($product->load('category'), 201);
     }
 
@@ -84,7 +92,7 @@ class ProductController extends Controller
     {
         return $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'sku' => ['required', 'string', 'max:80', Rule::unique('products', 'sku')->ignore($product?->id)],
+            'sku' => ['sometimes', 'nullable', 'string', 'max:80', Rule::unique('products', 'sku')->ignore($product?->id)],
             'name' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'integer', 'min:0'],
@@ -107,5 +115,15 @@ class ProductController extends Controller
         $counter = 2;
         while (Product::where('slug', $slug)->when($ignore, fn ($q) => $q->where('id', '!=', $ignore->id))->exists()) $slug = $base.'-'.$counter++;
         return $slug;
+    }
+
+    private function generatedSku(Product $product): string
+    {
+        $category = $product->category;
+        $source = $category?->slug ?: $category?->name ?: 'PROD';
+        $prefix = Str::upper(Str::ascii($source));
+        $prefix = preg_replace('/[^A-Z0-9]+/', '-', $prefix) ?: 'PROD';
+        $prefix = trim(Str::substr($prefix, 0, 12), '-');
+        return sprintf('%s-%06d', $prefix ?: 'PROD', $product->id);
     }
 }
