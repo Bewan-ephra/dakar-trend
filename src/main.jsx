@@ -14,6 +14,8 @@ import { checkPaymentRule, deletePaymentRule, fetchPaymentRules, updatePaymentRu
 import './styles.css'
 
 const navCategories = ['Femme', 'Homme', 'Enfant', 'Chaussures', 'Bijoux', 'Montres', 'Audio']
+const ADMIN_PATH = `/${(import.meta.env.VITE_ADMIN_PATH || 'gestion-privee').replace(/^\/+|\/+$/g, '')}`
+const ADMIN_LOGIN_PATH = `${ADMIN_PATH}/connexion`
 const heroSlides = [
   { eyebrow: 'DROP 01 / 2026', title: 'Le style qui\narrive avant toi.', copy: 'Nouveaux looks, prix doux. Jusqu’à -50% sur une sélection qui part vite.', cta: 'Shopper la sélection', filter: 'Vêtements', image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1600&q=90&auto=format&fit=crop', tone: 'coral' },
   { eyebrow: 'FLASH WEEK', title: 'Les bons plans\nne patientent pas.', copy: 'Des pièces repérées, des quantités limitées et la livraison à Dakar dès 2 000 FCFA.', cta: 'Voir les ventes flash', filter: 'Tout', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=90&auto=format&fit=crop', tone: 'ink' },
@@ -59,7 +61,7 @@ function App() {
       '/retours': ['Retours et échanges — Dakar Trend', 'Consultez les règles de retour et d’échange des commandes Dakar Trend.'],
     }
     const [title, description] = metadata[path] || ['Page introuvable — Dakar Trend', 'La page demandée n’existe pas sur Dakar Trend.']
-    document.title = path === '/admin' ? 'Admin — Dakar Trend' : title
+    document.title = path === ADMIN_PATH ? 'Back office — Dakar Trend' : title
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
@@ -111,16 +113,16 @@ function App() {
   }, [cookieConsent])
 
   useEffect(() => {
-    if (path !== '/admin') { setAdminAccess('idle'); return undefined }
+    if (path !== ADMIN_PATH) { setAdminAccess('idle'); return undefined }
     let active = true
     setAdminAccess('checking')
     getCurrentUser().then(user => {
       if (user) setAdminAccess('authenticated')
-      else window.location.href = '/auth/login'
+      else window.location.href = ADMIN_LOGIN_PATH
     }).catch(() => {
       if (active) {
         setAdminAccess('error')
-        window.setTimeout(() => { window.location.href = '/auth/login' }, 250)
+        window.setTimeout(() => { window.location.href = ADMIN_LOGIN_PATH }, 250)
       }
     })
     return () => { active = false }
@@ -173,7 +175,7 @@ function App() {
   }
 
   const renderPage = () => {
-    if (path === '/admin') return adminAccess === 'authenticated' ? <AdminPage section={adminSection} setSection={setAdminSection} navigate={navigate} notify={notify} catalogProducts={catalogProducts} setCatalogProducts={setCatalogProducts} siteContent={siteContent} setSiteContent={setSiteContent} /> : <section className="container info-page"><span className="kicker">BACK OFFICE</span><h1>{adminAccess === 'error' ? 'Connexion nécessaire' : 'Vérification de la session…'}</h1><p>{adminAccess === 'error' ? 'La session a expiré. Redirection vers la connexion administrateur…' : 'Vérification de vos accès administrateur.'}</p><button className="button button-coral" onClick={() => { window.location.href = '/auth/login' }}>Se connecter</button></section>
+    if (path === ADMIN_PATH) return adminAccess === 'authenticated' ? <AdminPage section={adminSection} setSection={setAdminSection} navigate={navigate} notify={notify} catalogProducts={catalogProducts} setCatalogProducts={setCatalogProducts} siteContent={siteContent} setSiteContent={setSiteContent} /> : <section className="container info-page"><span className="kicker">BACK OFFICE</span><h1>{adminAccess === 'error' ? 'Connexion nécessaire' : 'Vérification de la session…'}</h1><p>{adminAccess === 'error' ? 'La session a expiré. Redirection vers la connexion administrateur…' : 'Vérification de vos accès administrateur.'}</p><button className="button button-coral" onClick={() => { window.location.href = ADMIN_LOGIN_PATH }}>Se connecter</button></section>
     if (path === '/catalogue') return <CataloguePage products={catalogProducts} activeCategory={activeCategory} setActiveCategory={setActiveCategory} search={search} setSearch={setSearch} addToCart={addToCart} favorites={favorites} toggleFavorite={toggleFavorite} navigate={navigate} />
     if (path === '/favoris') return <FavoritesPage products={favoriteProducts} addToCart={addToCart} favorites={favorites} toggleFavorite={toggleFavorite} navigate={navigate} />
     if (path === '/panier') return <CartPage cart={cart} updateQuantity={updateQuantity} removeFromCart={removeFromCart} cartTotal={cartTotal} navigate={navigate} />
@@ -184,7 +186,7 @@ function App() {
     return <HomePage products={catalogProducts} content={siteContent} selectCategory={selectCategory} addToCart={addToCart} favorites={favorites} toggleFavorite={toggleFavorite} navigate={navigate} />
   }
 
-  if (path === '/auth/login') return <AdminLoginPage onSuccess={() => navigate('/admin')} />
+  if (path === ADMIN_LOGIN_PATH) return <AdminLoginPage onSuccess={() => navigate(ADMIN_PATH)} />
 
   return (
     <div className="app-shell">
@@ -492,7 +494,7 @@ function AdminOrders({ notify, setSection }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [dialog, setDialog] = useState(null)
-  useEffect(() => { fetchOrders().then(payload => setOrders(payload.data || [])).catch(error => { if (error.message === 'AUTH_REQUIRED') window.location.href = '/auth/login'; else notify('Impossible de charger les commandes') }).finally(() => setLoading(false)) }, [])
+  useEffect(() => { fetchOrders().then(payload => setOrders(payload.data || [])).catch(error => { if (error.message === 'AUTH_REQUIRED') window.location.href = ADMIN_LOGIN_PATH; else notify('Impossible de charger les commandes') }).finally(() => setLoading(false)) }, [])
   const tone = status => status === 'delivered' ? 'green' : status === 'shipped' ? 'purple' : status === 'confirmed' ? 'blue' : 'yellow'
   const label = status => ({ pending_confirmation: 'À confirmer', confirmed: 'Confirmée', processing: 'En préparation', shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée' }[status] || status)
   const changeStatus = async (order, value) => { try { await updateOrder(order.id, { order_status: value }); setOrders(current => current.map(item => item.id === order.id ? { ...item, order_status: value } : item)); notify('Statut de la commande mis à jour') } catch (error) { notify(error.message) } }
@@ -530,7 +532,7 @@ function AdminContent({ content, setContent, notify }) {
 }
 
 function Footer({ navigate }) {
-  return <footer className="site-footer"><div className="container footer-top"><div className="footer-brand"><button className="brand footer-brand-button" onClick={() => navigate('/')}><span className="brand-mark">DT<span>•</span></span><span className="brand-copy">Dakar <b>Trend</b><small>DAKAR / ONLINE</small></span></button><p>Le style qui circule. Mode, bijoux et tech tendance livrés à Dakar.</p><div className="socials"><span>ig</span><span>tk</span><span>wa</span></div></div><div className="footer-column"><b>Découvrir</b><button onClick={() => navigate('/catalogue')}>Nouveautés</button><button onClick={() => navigate('/catalogue')}>Best-sellers</button><button onClick={() => navigate('/catalogue')}>Ventes flash</button><button onClick={() => navigate('/catalogue')}>Toutes les catégories</button></div><div className="footer-column"><b>Besoin d’aide ?</b><button onClick={() => navigate('/contact')}>Contact</button><button onClick={() => navigate('/faq')}>FAQ</button><button onClick={() => navigate('/retours')}>Retours & échanges</button><button onClick={() => navigate('/contact')}>Livraison</button></div><div className="footer-column"><b>Dakar Trend</b><button onClick={() => navigate('/a-propos')}>Notre histoire</button><button onClick={() => navigate('/cgv')}>CGV</button><button onClick={() => navigate('/confidentialite')}>Confidentialité</button><button onClick={() => navigate('/contact')}>Showroom</button><button onClick={() => navigate('/admin')}>Espace admin</button></div><div className="footer-newsletter"><span className="kicker">DROP ALERTS</span><h3>Les nouveautés,<br />sans le bruit.</h3><p>Une dose de tendances et de bons plans dans ta boîte.</p><div><input placeholder="Ton email" /><button aria-label="S’inscrire"><ArrowRight size={16} /></button></div></div></div><div className="container footer-bottom"><span>© 2026 Dakar Trend. Fait avec intention à Dakar.</span><span>Wave · Orange Money · Visa · Mastercard</span></div></footer>
+  return <footer className="site-footer"><div className="container footer-top"><div className="footer-brand"><button className="brand footer-brand-button" onClick={() => navigate('/')}><span className="brand-mark">DT<span>•</span></span><span className="brand-copy">Dakar <b>Trend</b><small>DAKAR / ONLINE</small></span></button><p>Le style qui circule. Mode, bijoux et tech tendance livrés à Dakar.</p><div className="socials"><span>ig</span><span>tk</span><span>wa</span></div></div><div className="footer-column"><b>Découvrir</b><button onClick={() => navigate('/catalogue')}>Nouveautés</button><button onClick={() => navigate('/catalogue')}>Best-sellers</button><button onClick={() => navigate('/catalogue')}>Ventes flash</button><button onClick={() => navigate('/catalogue')}>Toutes les catégories</button></div><div className="footer-column"><b>Besoin d’aide ?</b><button onClick={() => navigate('/contact')}>Contact</button><button onClick={() => navigate('/faq')}>FAQ</button><button onClick={() => navigate('/retours')}>Retours & échanges</button><button onClick={() => navigate('/contact')}>Livraison</button></div><div className="footer-column"><b>Dakar Trend</b><button onClick={() => navigate('/a-propos')}>Notre histoire</button><button onClick={() => navigate('/cgv')}>CGV</button><button onClick={() => navigate('/confidentialite')}>Confidentialité</button><button onClick={() => navigate('/contact')}>Showroom</button></div><div className="footer-newsletter"><span className="kicker">DROP ALERTS</span><h3>Les nouveautés,<br />sans le bruit.</h3><p>Une dose de tendances et de bons plans dans ta boîte.</p><div><input placeholder="Ton email" /><button aria-label="S’inscrire"><ArrowRight size={16} /></button></div></div></div><div className="container footer-bottom"><span>© 2026 Dakar Trend. Fait avec intention à Dakar.</span><span>Wave · Orange Money · Visa · Mastercard</span></div></footer>
 }
 
 function MobileNav({ path, navigate, cartCount, favoriteCount }) {
