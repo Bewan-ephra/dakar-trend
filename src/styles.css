@@ -243,3 +243,9 @@ body { font-size:15px; }
 .product-form-options label { display:flex; align-items:center; gap:7px; }
 .product-form-options input { accent-color:var(--coral); }
 .admin-form-actions { display:flex; gap:8px; margin-top:22px; }
+.cookie-banner { position:fixed; right:18px; bottom:18px; left:18px; z-index:100; display:flex; align-items:center; justify-content:space-between; gap:24px; max-width:920px; margin:auto; padding:18px 20px; color:var(--ink); background:#fff; border:1px solid var(--line); box-shadow:0 12px 40px rgba(20,20,23,.18); }
+.cookie-banner b { font-family:'Space Grotesk',sans-serif; font-size:16px; }
+.cookie-banner p { max-width:650px; margin:5px 0 4px; color:#5f5d63; font-size:13px; line-height:1.45; }
+.cookie-banner .text-link { padding:0; color:var(--coral); font-size:12px; }
+.cookie-actions { display:flex; flex-shrink:0; gap:8px; }
+@media (max-width:650px) { .cookie-banner { right:10px; bottom:74px; left:10px; align-items:stretch; flex-direction:column; gap:12px; padding:15px; }.cookie-actions { display:grid; grid-template-columns:1fr 1fr; }.cookie-actions .button { width:100%; } }
