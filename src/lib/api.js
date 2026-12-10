@@ -84,12 +84,33 @@ export async function deleteProduct(productId) {
 }
 
 export async function uploadProductImage(file) {
+  const optimizedFile = await optimizeImageForUpload(file)
   const body = new FormData()
-  body.append('image', file)
+  body.append('image', optimizedFile, optimizedFile.name)
   const response = await fetch(`${API_URL}/admin/uploads/image`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json' }, body })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.message || Object.values(data.errors || {})[0]?.[0] || 'Impossible d’importer cette image.')
   return data.url
+}
+
+async function optimizeImageForUpload(file) {
+  if (!file?.type?.startsWith('image/') || file.size < 400 * 1024 || typeof document === 'undefined') return file
+  try {
+    const bitmap = await createImageBitmap(file)
+    const maxDimension = 1600
+    const scale = Math.min(1, maxDimension / bitmap.width, maxDimension / bitmap.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82))
+    if (!blob || blob.size >= file.size) return file
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'image-produit'
+    return new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: Date.now() })
+  } catch {
+    return file
+  }
 }
 
 export async function createOrder(payload) {
