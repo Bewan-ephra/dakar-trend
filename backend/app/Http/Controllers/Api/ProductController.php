@@ -76,16 +76,27 @@ class ProductController extends Controller
     public function uploadImage(Request $request)
     {
         $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
-        $path = $request->file('image')->store('products', 'public');
+        $disk = $this->mediaDisk();
+        $path = $request->file('image')->storePublicly('products', $disk);
         return response()->json(['url' => '/api/media/'.$path]);
     }
 
     public function image(string $path)
     {
         abort_unless(Str::startsWith($path, 'products/') && ! Str::contains($path, '..'), 404);
-        $diskPath = Storage::disk('public')->path($path);
+        $disk = Storage::disk($this->mediaDisk());
+        if ($this->mediaDisk() !== 'public' && $this->mediaDisk() !== 'local') {
+            abort_unless($disk->exists($path), 404);
+            return redirect()->away($disk->url($path));
+        }
+        $diskPath = $disk->path($path);
         abort_unless(is_file($diskPath), 404);
         return response()->file($diskPath);
+    }
+
+    private function mediaDisk(): string
+    {
+        return (string) config('filesystems.product_media_disk', 'public');
     }
 
     private function validated(Request $request, ?Product $product = null): array
