@@ -61,18 +61,21 @@ function App() {
       '/retours': ['Retours et échanges — Dakar Trend', 'Consultez les règles de retour et d’échange des commandes Dakar Trend.'],
     }
     const [title, description] = metadata[path] || ['Page introuvable — Dakar Trend', 'La page demandée n’existe pas sur Dakar Trend.']
-    document.title = path === ADMIN_PATH ? 'Back office — Dakar Trend' : title
+    const privateRoute = path === ADMIN_PATH || path === ADMIN_LOGIN_PATH
+    const unknownRoute = !metadata[path] && !path.startsWith('/produit/')
+    document.title = privateRoute ? 'Back office — Dakar Trend' : title
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+    document.querySelector('meta[name="robots"]')?.setAttribute('content', privateRoute || unknownRoute ? 'noindex,nofollow' : 'index,follow')
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title)
     document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description)
     const origin = import.meta.env.VITE_PUBLIC_SITE_URL?.replace(/\/$/, '')
     let canonical = document.querySelector('link[rel="canonical"]')
-    if (origin) {
+    if (origin && !privateRoute && !unknownRoute) {
       if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical) }
       canonical.href = `${origin}${path === '/' ? '' : path}`
-    }
+    } else canonical?.remove()
   }, [path])
 
   useEffect(() => {
