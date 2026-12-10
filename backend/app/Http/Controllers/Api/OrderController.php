@@ -57,12 +57,15 @@ class OrderController extends Controller
             'idempotency_key' => ['nullable', 'string', 'max:100'],
             'first_name' => ['required', 'string', 'max:80'], 'last_name' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:30'], 'email' => ['nullable', 'email'],
+            'website_url' => ['nullable', 'string', 'max:200'],
             'delivery_mode' => ['required', Rule::in(['delivery', 'pickup'])], 'address' => ['required_if:delivery_mode,delivery', 'nullable', 'string'],
             'city' => ['required_if:delivery_mode,delivery', 'nullable', 'string', 'max:100'],
             'payment_method' => ['required', Rule::in(['cod', 'wave', 'orange'])],
             'items' => ['required', 'array', 'min:1'], 'items.*.product_id' => ['required'], 'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.size' => ['nullable', 'string', 'max:30'], 'items.*.color' => ['nullable', 'string', 'max:50'],
         ]);
+
+        if (! empty($data['website_url'])) abort(422, 'Impossible d’enregistrer cette commande.');
 
         if (! empty($data['idempotency_key'])) {
             $existing = Order::where('idempotency_key', $data['idempotency_key'])->with('items', 'payments')->first();

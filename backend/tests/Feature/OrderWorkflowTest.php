@@ -81,6 +81,18 @@ class OrderWorkflowTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
+    public function test_order_is_rejected_when_honeypot_is_filled(): void
+    {
+        $product = $this->product(5);
+
+        $this->postJson('/api/orders', $this->orderPayload($product, ['website_url' => 'https://spam.example']))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Impossible d’enregistrer cette commande.');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 5]);
+    }
+
     public function test_idempotency_key_does_not_create_a_second_order_or_decrement_stock_twice(): void
     {
         $product = $this->product(5);
