@@ -250,3 +250,15 @@ body { font-size:15px; }
 .cookie-banner .text-link { padding:0; color:var(--coral); font-size:12px; }
 .cookie-actions { display:flex; flex-shrink:0; gap:8px; }
 @media (max-width:650px) { .cookie-banner { right:10px; bottom:74px; left:10px; align-items:stretch; flex-direction:column; gap:12px; padding:15px; }.cookie-actions { display:grid; grid-template-columns:1fr 1fr; }.cookie-actions .button { width:100%; } }
+
+/* Images des sections éditables */
+.section-heading-with-image { display:flex; align-items:center; gap:13px; }
+.section-cover-image { width:58px; height:58px; border-radius:4px; object-fit:cover; }
+.section-manager-row { grid-template-columns:28px 30px 1fr 44px 110px 55px 28px; }
+.section-manager-image { display:block; width:44px; height:34px; border-radius:3px; object-fit:cover; }
+.section-manager-image-empty { border:1px dashed #d8d5dc; background:#fafafa; }
+@media (max-width:760px) {
+  .section-heading-with-image { gap:9px; }
+  .section-cover-image { width:42px; height:42px; }
+  .section-manager-row { grid-template-columns:20px 25px 1fr 44px 28px; gap:7px; }
+}

@@ -23,7 +23,8 @@ class SiteContentController extends Controller
             'flash_copy' => ['nullable', 'string'],
             'flash_image' => ['nullable', 'string', 'max:1000'],
             'sections' => ['required', 'array', 'max:30'],
-            'sections.*' => ['required', 'string', 'max:120'],
+            'sections.*.title' => ['required', 'string', 'max:120'],
+            'sections.*.image' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $content = SiteContent::query()->first() ?? new SiteContent(['id' => 1]);
