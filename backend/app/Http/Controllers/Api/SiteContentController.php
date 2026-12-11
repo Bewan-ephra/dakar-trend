@@ -25,6 +25,8 @@ class SiteContentController extends Controller
             'sections' => ['required', 'array', 'max:30'],
             'sections.*.title' => ['required', 'string', 'max:120'],
             'sections.*.image' => ['nullable', 'string', 'max:1000'],
+            'sections.*.product_ids' => ['nullable', 'array', 'max:100'],
+            'sections.*.product_ids.*' => ['string', 'max:80'],
         ]);
 
         $content = SiteContent::query()->first() ?? new SiteContent(['id' => 1]);
@@ -45,7 +47,12 @@ class SiteContentController extends Controller
                 'flash_title' => 'Flash Week — jusqu’à -50%',
                 'flash_copy' => 'Des pièces repérées, des quantités limitées et la livraison à Dakar dès 2 000 FCFA.',
                 'flash_image' => 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=90&auto=format&fit=crop',
-                'sections' => ['Ventes flash', 'Nouveautés', 'Meilleures ventes', 'Bons plans à petit prix'],
+                'sections' => [
+                    ['title' => 'Ventes flash', 'image' => '', 'product_ids' => []],
+                    ['title' => 'Nouveautés', 'image' => '', 'product_ids' => []],
+                    ['title' => 'Meilleures ventes', 'image' => '', 'product_ids' => []],
+                    ['title' => 'Bons plans à petit prix', 'image' => '', 'product_ids' => []],
+                ],
             ]
         );
     }

@@ -56,7 +56,7 @@ export async function saveSiteContent(content, sections) {
       flash_title: content.flashTitle,
       flash_copy: content.flashCopy,
       flash_image: content.flashImage,
-      sections: sections.map(section => typeof section === 'string' ? { title: section, image: '' } : { title: section.title, image: section.image || '' }),
+      sections: sections.map(section => typeof section === 'string' ? { title: section, image: '', product_ids: [] } : { title: section.title, image: section.image || '', product_ids: Array.isArray(section.product_ids) ? section.product_ids.map(String) : [] }),
     }),
   })
   const data = await response.json().catch(() => ({}))
